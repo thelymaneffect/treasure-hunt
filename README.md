@@ -12,6 +12,7 @@ A free game for kids. Pick a place on the world map, use math to pay for the tri
 - `js/hide.js` — the 15 full hidden-picture scenes for I Spy, and how treasures are drawn into them
 - `js/pile.js` and `data/chests.js` — the stuffed chest, crate and rock box pictures, and their rhymes
 - `data/words.js` and `js/words.js` — hard words: how to say them, the blue links, and the voice
+- `js/tap.js` — makes taps dependable on every tablet (Amazon Fire too)
 - `js/hunt.js` — the hunts: I Spy, dig, trail, gold pan, geodes, crystal lab
 - `js/art.js` — all the drawn objects and scenes
 - `js/sound.js` — read-aloud and sound effects

@@ -3,7 +3,7 @@
 // Change VERSION and run this whenever you add, remove or change files.
 const fs = require('fs'), path = require('path');
 process.chdir(path.resolve(__dirname, '..'));
-const VERSION = 'lyman-th-v3';
+const VERSION = 'lyman-th-v4';
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 const files = ['./', 'index.html', 'manifest.webmanifest', ...['css', 'js', 'vendor', 'data', 'flags', 'icons', 'fonts', 'photos'].filter((d) => fs.existsSync(d)).flatMap(walk)]
   .filter((f) => !/(^|\/)\.|\.DS_Store$/.test(f)).map((f) => f.split(path.sep).join('/'));

@@ -32,12 +32,21 @@
   function screen(html, o = {}) {
     SND.stop(); screenId++; closeModal(true);
     const a = $('#app'); a.className = o.full ? 'full' : ''; a.innerHTML = html; a.scrollTop = 0;
-    $('#bTitle').textContent = o.title || 'Treasure Hunt'; backFn = o.back === undefined ? leaveTrip : o.back; $('#bBack').hidden = !backFn; drawMoney();
+    $('#bTitle').textContent = o.title || 'Treasure Hunt'; backFn = o.back === undefined ? leaveTrip : o.back; $('#bBack').hidden = !backFn; document.body.classList.toggle('start', !backFn); drawMoney();
     sayNow = ''; if (o.say !== '') say(o.say || textOf(a));
     return a;
   }
   $('#bSay').onclick = () => { if (SND.speaking()) { SND.stop(); return; } const m = $('#modal'); SND.speak(!m.hidden ? (m.dataset.say || textOf($('#card'))) : sayNow || textOf($('#app'))); };
   SND.onState((on) => { if (!on) { $$('.say.on').forEach((b) => b.classList.remove('on')); sayOn = null; } $('#bSay').classList.toggle('on', on); $('#bSay').innerHTML = on ? '⏹ <span>Stop</span>' : '🔊 <span>Read to me</span>'; $('#bSay').setAttribute('aria-label', on ? 'Stop reading' : 'Read this page to me'); });
+  // our logo goes to the Lyman Learning home page. In the middle of a trip it checks first
+  $('#bHome').onclick = (e) => {
+    const url = e.currentTarget.href;
+    if (!navigator.onLine) { e.preventDefault(); modal('<h2>No internet right now</h2><p>The Lyman Learning home page needs the internet, but you can keep playing here!</p><div class="btns"><button class="btn go" data-x>Keep playing</button></div>'); return; }
+    if (!S.trip) return;
+    e.preventDefault();
+    modal('<h2>Leave the game?</h2><p>This goes to the Lyman Learning home page. Our hunt will end, but don’t worry, you get your trip money back.</p><div class="btns"><button class="btn go" data-x>Keep hunting</button><button class="btn ghost" id="goSite">Go to the home page</button></div>');
+    $('#goSite').onclick = () => { refund(); location.href = url; };
+  };
   $('#bBack').onclick = () => { SND.click(); backFn && backFn(); };
   function leaveTrip() {
     modal(`<h2>Go back to the map?</h2><p>We will head home early. ${S.trip ? 'Don’t worry, you get your trip money back.' : ''}</p><div class="btns"><button class="btn go" data-x>Keep hunting</button><button class="btn ghost" id="goHome">Go to the map</button></div>`);
@@ -79,13 +88,13 @@
     refund();
     const t = (id, x, y, s, r = 0) => `<g transform="translate(${x},${y}) rotate(${r}) scale(${s})">${ART.wrap(id)}</g>`;
     const opt = (g, v, pic, n, d) => `<button class="opt-b${S[g] === v ? ' on' : ''}" data-g="${g}" data-v="${v}" aria-pressed="${S[g] === v}">${pic}<b>${n}</b><span>${d}</span></button>`;
-    screen(`<div class="hero"><svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice">${ART.scene('beach', 1200, 420, 'title')}${t('barrel', 330, 330, 1)}${t('chest', 600, 318, 1.7)}${t('parrot', 720, 226, .95)}${t('coin', 505, 378, .6, -10)}${t('coin', 545, 392, .55, 14)}${t('emerald', 690, 385, .55, 10)}${t('m.amethyst', 830, 350, 1)}${t('map', 430, 372, .8, -8)}${t('crab', 925, 385, .6)}${t('scarab', 250, 385, .6, 20)}${t('spyglass', 770, 396, .6)}</svg>
-      <div class="hero-in"><img src="icons/lyman-learning-logo.png" alt="Lyman Learning" width="1000" height="376"><h1>Treasure Hunt</h1></div></div>
+    screen(`<div class="hero"><svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice">${ART.scene('beach', 1200, 420, 'title')}${t('barrel', 330, 330, 1)}${t('chest', 600, 318, 1.7)}${t('parrot', 712, 252, .72)}${t('coin', 505, 378, .6, -10)}${t('coin', 545, 392, .55, 14)}${t('emerald', 690, 385, .55, 10)}${t('m.amethyst', 830, 350, 1)}${t('map', 430, 372, .8, -8)}${t('crab', 925, 385, .6)}${t('scarab', 250, 385, .6, 20)}${t('spyglass', 770, 396, .6)}</svg>
+      <div class="hero-in"><h1>Treasure Hunt</h1></div></div>
       <div class="wrap">
       <p class="center" style="font-size:20px;font-weight:700;max-width:640px;margin:0 auto">Travel the world, solve I Spy rhymes, and find real treasures from history. Use math to pay for the trip!</p>
       <div class="btns"><button class="btn go" data-go style="font-size:24px;padding:14px 40px">${S.started ? '▶ Keep hunting' : '▶ Start hunting'}</button><button class="btn gold" id="book">📖 Treasure Log</button></div>
       <h2 class="pick">1. What do you want to find?</h2>
-      <div class="opts">${opt('type', 'history', ART.icon('chest'), 'Historical Treasure', 'Pirates, shipwrecks, lost cities and gold rushes. ' + HUNTS.length + ' hunts.')}${opt('type', 'crystals', ART.icon('m.amethyst'), 'Crystals', 'Find gems where they really grow, and learn to tell them apart. ' + CRYSTAL_HUNTS.length + ' hunts.')}</div>
+      <div class="opts">${opt('type', 'history', ART.icon('chest'), 'Historical Treasure', 'Pirates, shipwrecks, lost cities, and gold rushes. ' + HUNTS.length + ' hunts.')}${opt('type', 'crystals', ART.icon('m.amethyst'), 'Crystals', 'Find gems where they really grow, and learn to tell them apart. ' + CRYSTAL_HUNTS.length + ' hunts.')}</div>
       <h2 class="pick">2. Pick your math</h2>
       <div class="opts">${Object.entries(MATHS).map(([k, m]) => opt('math', k, `<span class="sym">${m.sym}</span>`, m.n, m.d)).join('')}</div>
       <div class="two" id="sizeRow" ${S.math === 'boss' ? 'hidden' : ''}><b>Numbers in the math</b><div class="seg"><button data-size="easy" class="${S.size === 'easy' ? 'on' : ''}">1–2 digit numbers</button><button data-size="big" class="${S.size === 'big' ? 'on' : ''}">3-digit numbers</button><button data-size="real" class="${S.size === 'real' ? 'on' : ''}">Realistic costs (3+ digits)</button></div></div>
@@ -95,7 +104,7 @@
       <div class="two"><b>Sound effects</b><div class="seg"><button data-snd="1" class="${S.sound ? 'on' : ''}">On</button><button data-snd="0" class="${S.sound ? '' : 'on'}">Off</button></div></div>
       <div class="btns" style="margin-top:26px"><button class="btn go" data-go style="font-size:22px">${S.started ? '▶ Keep hunting' : '▶ Start hunting'}</button></div>
       <div class="foot"><p>These games are free, with no ads. Your support helps us make more!</p><button class="linkb" id="sup">💛 Support us</button><button class="linkb" id="req">💡 Request a game</button><button class="linkb" id="cred">📷 Photo credits</button><button class="linkb" id="reset">Start over</button><p id="off"></p>Created by <a href="${esc(LYMAN_CONFIG.companyUrl)}" target="_blank" rel="noopener">The Lyman Effect, LLC</a></div></div>`,
-    { back: null, title: 'Lyman Learning', say: `Welcome to Treasure Hunt! First, pick what you want to find: historical treasure, or crystals. Next, pick your math: compare, add and subtract, multiply, or business boss. Then tap the green Start button.` });
+    { back: null, title: ' ', say: `Welcome to Treasure Hunt! First, pick what you want to find: historical treasure, or crystals. Next, pick your math: compare, add and subtract, multiply, or business boss. Then tap the green Start button.` });
     const keep = (f) => { const y = $('#app').scrollTop; SND.click(); f(); save(); const auto = S.auto; S.auto = false; title(); S.auto = auto; $('#app').scrollTop = y; };
     $$('[data-g]').forEach((b) => b.onclick = () => keep(() => { S[b.dataset.g] = b.dataset.v; }));
     $$('[data-size]').forEach((b) => b.onclick = () => keep(() => { S.size = b.dataset.size; }));
@@ -103,7 +112,7 @@
     $$('[data-snd]').forEach((b) => b.onclick = () => keep(() => { S.sound = b.dataset.snd === '1'; SND.enable(S.sound); }));
     $$('[data-go]').forEach((b) => b.onclick = () => { SND.click(); S.started = true; save(); mapScreen(); });
     $('#book').onclick = () => book(title); $('#sup').onclick = support; $('#req').onclick = request; $('#cred').onclick = credits;
-    $('#reset').onclick = () => { modal('<h2>Start over?</h2><p>This erases your money, finished hunts and crystals. You can’t undo it.</p><div class="btns"><button class="btn go" data-x>Keep my game</button><button class="btn ghost" id="wipe">Erase it all</button></div>'); $('#wipe').onclick = () => { S = JSON.parse(JSON.stringify(fresh)); save(); closeModal(true); title(); }; };
+    $('#reset').onclick = () => { modal('<h2>Start over?</h2><p>This erases your money, finished hunts, and crystals. You cannot undo it.</p><div class="btns"><button class="btn go" data-x>Keep my game</button><button class="btn ghost" id="wipe">Erase it all</button></div>'); $('#wipe').onclick = () => { S = JSON.parse(JSON.stringify(fresh)); save(); closeModal(true); title(); }; };
     offline();
   }
 
@@ -270,7 +279,7 @@
     ['Breaking even', 'When revenue and costs are exactly the same, you break even. You didn’t lose money, but you didn’t make any. Smart owners figure out that number before they start.'],
     ['Fixed and variable costs', 'Boat fuel costs the same no matter how many workers come. That is a fixed cost. Pay goes up with each worker. That is a variable cost.'],
     ['Diminishing returns', 'The first few workers help a lot. After that, each new worker adds less, because they get in each other’s way. More is not always better!'],
-    ['Supply and demand', 'When something is rare and many people want it, the price goes up. When Mansa Musa gave away tons of gold, gold got cheaper in Egypt!'],
+    ['Supply and demand', 'When something is rare, and many people want it, the price goes up. When Mansa Musa gave away tons of gold, gold got cheaper in Egypt!'],
     ['Put some profit back', 'Using profit to grow your business is called reinvesting. Saving some for bad days is called an emergency fund. Good owners do both.'],
     ['Risk and reward', 'Treasure hunting is very risky. Most real treasure hunters lose money. Before you risk money, ask: can I afford to lose this?'],
     ['Sell shovels', 'In the California Gold Rush, many shopkeepers got richer than miners. Samuel Brannan bought up the gold pans and sold them for far more than he paid. Sometimes helping the treasure hunters is the better business.'],
@@ -357,9 +366,9 @@
     modal('<h2>💡 Request a game</h2><form id="rf"><label for="ri">What game would you like us to make?</label><textarea id="ri" rows="4" maxlength="2000" required></textarea><label for="re">Your email (optional, only if you’d like us to write back)</label><input id="re" type="email" maxlength="200" autocomplete="email"><p id="rm" role="status"></p><div class="btns"><button class="btn ghost" type="button" data-x>Cancel</button><button class="btn go" type="submit">Send my idea</button></div></form>');
     $('#rf').onsubmit = async (e) => {
       e.preventDefault(); const idea = $('#ri').value.trim(), email = $('#re').value.trim(); if (!idea) return;
-      if (!navigator.onLine) { $('#rm').textContent = 'You’re offline right now. Please try again when you’re connected.'; return; }
+      if (!navigator.onLine) { $('#rm').textContent = 'You are offline right now. Please try again when you are connected.'; return; }
       $('#rm').textContent = 'Sending…';
-      try { const b = { access_key: cfg.web3formsKey, subject: 'New game request (Treasure Hunt)', from_name: 'Lyman Learning game request', idea }; if (email) b.email = email; const r = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(b) }); if (!r.ok) throw 0; $('#rf').innerHTML = '<p>🎉 Thank you! We got your idea.</p>'; } catch (x) { $('#rm').textContent = 'Hmm, that didn’t send. Please try again in a minute.'; }
+      try { const b = { access_key: cfg.web3formsKey, subject: 'New game request (Treasure Hunt)', from_name: 'Lyman Learning game request', idea }; if (email) b.email = email; const r = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(b) }); if (!r.ok) throw 0; $('#rf').innerHTML = '<p>🎉 Thank you! We got your idea.</p>'; } catch (x) { $('#rm').textContent = 'Hmm, that did not send. Please try again in a minute.'; }
     };
   }
   function credits() { modal(`<h2>📷 Photo credits</h2><p>Thank you to the photographers who share their pictures on Wikimedia Commons. Some photos were made smaller to fit the game.</p><ul class="credits">${Object.values(window.PHOTOS || {}).map((p) => `<li>${esc(p.cap)} ${esc(p.by)} (${esc(p.lic)}) <a href="${esc(p.url)}" target="_blank" rel="noopener">source</a></li>`).join('')}</ul><p>Map: Natural Earth (public domain). Flags: flag-icons (MIT). Drawings and stories: Lyman Learning.</p><div class="btns"><button class="btn go" data-x>Close</button></div>`, null, 'Photo credits. Thank you to the photographers who share their pictures on Wikimedia Commons.'); }

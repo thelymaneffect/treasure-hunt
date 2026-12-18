@@ -175,18 +175,18 @@
     // tap a number, or drag it into a box
     $$('.tile').forEach((t) => {
       const v = t.dataset.t;
-      t.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); use(); } };
       const use = () => { if (v === 'del') erase(); else if (active) put(active, v); else tip('Tap a box first. Then tap a number.'); };
-      t.onpointerdown = (e) => {
-        e.preventDefault(); const x0 = e.clientX, y0 = e.clientY; let g = null;
+      const tap = TAP(t, use, true);
+      t.addEventListener('pointerdown', (e) => {
+        let g = null; const r0 = t.getBoundingClientRect(), off = (m) => m.clientX < r0.left - 12 || m.clientX > r0.right + 12 || m.clientY < r0.top - 12 || m.clientY > r0.bottom + 12; // a drag starts once the finger leaves the number
         const mv = (m) => {
-          if (!g && Math.hypot(m.clientX - x0, m.clientY - y0) > 8 && v !== 'del') { g = t.cloneNode(true); g.className = 'tile ghost-tile'; document.body.appendChild(g); }
+          if (!g && v !== 'del' && off(m)) { g = t.cloneNode(true); g.className = 'tile ghost-tile'; document.body.appendChild(g); }
           if (g) { g.style.left = m.clientX + 'px'; g.style.top = m.clientY + 'px'; const o = over(m); $$('.bx').forEach((b) => b.classList.toggle('drop', b === o)); }
         };
         const over = (m) => { const list = visible().map((b) => { const r = b.getBoundingClientRect(); return [b, Math.hypot(m.clientX - r.x - r.width / 2, m.clientY - r.y - r.height / 2), r.width]; }).sort((p, q) => p[1] - q[1])[0]; return list && list[1] < Math.max(40, list[2]) ? list[0] : null; };
-        const end = (m) => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end); $$('.bx').forEach((b) => b.classList.remove('drop')); if (g) { g.remove(); const o = m.type === 'pointerup' && over(m); if (o) { if (!good.has(o.dataset.id)) vals[o.dataset.id] = o.dataset.max === '2' ? vals[o.dataset.id] || '' : ''; focus(o.dataset.id); put(o.dataset.id, v); } } else if (m.type === 'pointerup') use(); };
+        const end = (m) => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end); $$('.bx').forEach((b) => b.classList.remove('drop')); if (g) { g.remove(); tap.used(); const o = m.type === 'pointerup' && over(m); if (o) { if (!good.has(o.dataset.id)) vals[o.dataset.id] = o.dataset.max === '2' ? vals[o.dataset.id] || '' : ''; focus(o.dataset.id); put(o.dataset.id, v); } } };
         window.addEventListener('pointermove', mv); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
-      };
+      });
     });
     function keys(e) {
       if (!el.isConnected) { document.removeEventListener('keydown', keys); return; }

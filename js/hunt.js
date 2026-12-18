@@ -36,7 +36,8 @@
     const w = stage.clientWidth, hh = stage.clientHeight, k = Math.min(hh / 1000, w / 800), W = w / k, H = hh / k, gy = H * ART.GROUND[h.bg];
     if (!box) for (let i = 0; i < 9 && i < pool.length; i++) items.push({ k: pool[i] }); // a few extra hidden things that are not in the rhyme
     const hid = box ? PILE.build(box.kind, W, H, items, k) : HIDE.build(h.bg, W, H, gy, items, k, { corner: dim });
-    stage.innerHTML = `<svg class="scene" viewBox="0 0 ${W} ${H}" role="img" aria-label="A picture full of hidden things">${hid.svg}<g id="fx"></g></svg>` +
+    stage.innerHTML = `<svg class="scene" viewBox="0 0 ${W} ${H}" role="img" aria-label="A picture full of hidden things">${hid.svg}</svg><svg class="scene top" viewBox="0 0 ${W} ${H}" aria-hidden="true"><g id="fx"></g></svg>` + // found things go on a second sheet, so slow tablets never redraw the big picture
+     
       (dim ? '<div class="dark" id="dark"></div><button class="light-btn" id="lightBtn">💡 Lights on</button>' : '');
     const svg = $('svg', stage), fx = $('#fx');
     const count = () => { $('#count').textContent = `Found ${total - left} of ${total}`; };
@@ -50,18 +51,16 @@
       $('#lightBtn').onclick = (e) => { e.stopPropagation(); lit = !lit; dk.hidden = !lit; $('#lightBtn').textContent = lit ? '💡 Lights on' : '🔦 Flashlight'; SND.click(); };
       tip('It’s dark in here! Slide your light around to find what’s hidden in the picture.', '', 1);
     }
-    let down = null;
-    stage.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
-    stage.addEventListener('pointerup', (e) => {
-      if (over || !down || e.target.closest('button') || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 14) return;
-      const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()), x = q.x, y = q.y;
+    TAP(stage, (e, cx, cy) => {
+      if (over || e.target.closest('button')) return;
+      const box = stage.getBoundingClientRect(), x = (cx - box.left - (box.width - W * k) / 2) / k, y = (cy - box.top - (box.height - H * k) / 2) / k;
       const near = (f, m) => items.filter((it) => !it.gone && f(it)).map((it) => [it, Math.hypot(it.x - x, it.y - y) / (48 * it.s)]).filter((q) => q[1] < m).sort((a, b) => a[1] - b[1])[0];
       const t = near((it) => it.ti !== undefined || it.bonus, 1.15), any = near(() => true, 1.1);
       if (t) found(t[0]);
       else if (any) { SND.tap(); any[0].gone = 1; show(any[0]); tip(`You found ${theThing(any[0].k)}! Sharp eyes, but it isn’t in our rhyme.`, '', 1); puff(x, y, '#fff'); } else if (hid.what) { SND.tap(); const p = hid.what(x, y); tip(p ? `That’s ${lower(p)}. It isn’t in our rhyme.` : 'Nothing there. Keep looking!', '', 1); puff(x, y, '#fff'); } else { SND.tap(); const p = hid.at(x, y), t = p && V.items.find((q) => q.got < q.n && ({ leaf: /leaves/, coin: /gold|treasure/, map: /^$/ }[q.k] || new RegExp(q.k)).test(p));
         if (t) tip(`That’s ${p}! The one in our rhyme is much smaller, and it’s hiding.`, '', 1); else if (p) tip(`Nothing right there. Look closely at the shapes in ${p}.`, '', 1); puff(x, y, '#fff'); }
     });
-    const show = (it) => { const g = $(`.it[data-i="${items.indexOf(it)}"]`, svg); g.classList.add('seen'); $('.cam', g).removeAttribute('filter'); fx.before(g); }; // pops into full color, on top
+    const show = (it) => { const g = $(`.it[data-i="${items.indexOf(it)}"]`, svg); const c = g.cloneNode(true); c.removeAttribute('data-i'); c.classList.add('seen'); $('.cam', c).removeAttribute('filter'); fx.before(c); }; // pops into full color, on top
     function puff(x, y, col) { const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 40); c.setAttribute('class', 'ring'); c.setAttribute('stroke', col); fx.appendChild(c); setTimeout(() => c.remove(), 900); }
     function found(it) {
       it.gone = 1; show(it); $$('.glow', fx).forEach((g) => g.remove()); puff(it.x, it.y, '#ffd84a'); SND.find();
